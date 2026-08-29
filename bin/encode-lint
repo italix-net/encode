@@ -1,0 +1,117 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Italix Encode - lint runner
+ *
+ * Exits 1 when any template output is not encoded, so it can stand as a CI step:
+ *
+ *     php src/Libs/Italix/Encode/bin/encode-lint src/Views src/Themes
+ *     php src/Libs/Italix/Encode/bin/encode-lint --allow-file=.encode-lint src/Views
+ *
+ * @package Italix\Encode
+ * @license MPL-2.0
+ */
+
+declare(strict_types=1);
+
+use Italix\Encode\Lint;
+
+(static function (array $argv): void {
+    foreach ([
+        __DIR__ . '/../../../../../vendor/autoload.php',   // inside a project
+        __DIR__ . '/../../../../vendor/autoload.php',       // installed as a package
+    ] as $autoload) {
+        if (file_exists($autoload)) {
+            require $autoload;
+            break;
+        }
+    }
+
+    if (!class_exists(Lint::class)) {
+        require __DIR__ . '/../Lint.php';
+    }
+
+    $paths = [];
+    $allow = [];
+
+    foreach (array_slice($argv, 1) as $arg) {
+        if (strpos($arg, '--allow=') === 0) {
+            $allow[] = substr($arg, 8);
+            continue;
+        }
+
+        if (strpos($arg, '--allow-file=') === 0) {
+            $file = substr($arg, 13);
+            if (!is_readable($file)) {
+                fwrite(STDERR, "encode-lint: cannot read {$file}\n");
+                exit(2);
+            }
+            foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+                $line = trim($line);
+                if ($line !== '' && $line[0] !== '#') {
+                    $allow[] = $line;
+                }
+            }
+            continue;
+        }
+
+        if ($arg === '-h' || $arg === '--help') {
+            echo "usage: encode-lint [--allow=PCRE]... [--allow-file=FILE] <path>...\n\n"
+               . "  Reports every <?= ... ?> whose output is not a literal, a numeric cast,\n"
+               . "  an Italix\\Encode\\Html call, or a match for an allow pattern.\n\n"
+               . "  --allow=PCRE       expression pattern that is safe by other means\n"
+               . "  --allow-file=FILE  one pattern per line; # starts a comment\n";
+            exit(0);
+        }
+
+        if (strpos($arg, '-') === 0) {
+            fwrite(STDERR, "encode-lint: unknown option {$arg}\n");
+            exit(2);
+        }
+
+        $paths[] = $arg;
+    }
+
+    if ($paths === []) {
+        fwrite(STDERR, "usage: encode-lint [--allow=PCRE]... <path>...\n");
+        exit(2);
+    }
+
+    foreach ($allow as $pattern) {
+        if (@preg_match($pattern, '') === false) {
+            fwrite(STDERR, "encode-lint: not a valid PCRE pattern: {$pattern}\n");
+            exit(2);
+        }
+    }
+
+    try {
+        $findings = (new Lint($allow))->check_paths($paths);
+    } catch (\RuntimeException $e) {
+        fwrite(STDERR, 'encode-lint: ' . $e->getMessage() . "\n");
+        exit(2);
+    }
+
+    if ($findings === []) {
+        echo "encode-lint: every template output is encoded.\n";
+        exit(0);
+    }
+
+    $current = null;
+    foreach ($findings as $finding) {
+        if ($finding['file'] !== $current) {
+            $current = $finding['file'];
+            echo "\n{$current}\n";
+        }
+        printf("  %5d  %s\n", $finding['line'], $finding['expression']);
+    }
+
+    printf(
+        "\nencode-lint: %d unencoded output%s in %d file%s.\n",
+        count($findings),
+        count($findings) === 1 ? '' : 's',
+        count(array_unique(array_column($findings, 'file'))),
+        count(array_unique(array_column($findings, 'file'))) === 1 ? '' : 's'
+    );
+
+    exit(1);
+})($argv);

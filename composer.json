@@ -1,0 +1,45 @@
+{
+    "name": "italix/encode",
+    "description": "Context-aware output encoding as a type: HTML text, attributes, URLs and JSON, with a template lint that finds unencoded output",
+    "type": "library",
+    "license": "MPL-2.0",
+    "version": "1.1.1",
+    "keywords": [
+        "escaping",
+        "encoding",
+        "xss",
+        "html",
+        "security",
+        "lint",
+        "templates"
+    ],
+    "homepage": "https://github.com/italix-net/encode",
+    "authors": [
+        {
+            "name": "Italix",
+            "email": "info@italix.net"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "require-dev": {
+        "italix/testing": "^2.0"
+    },
+    "bin": [
+        "bin/encode-lint"
+    ],
+    "autoload": {
+        "psr-4": {
+            "Italix\\Encode\\": ""
+        }
+    },
+    "scripts": {
+        "test": [
+            "php tests/HtmlTest.php",
+            "php tests/LintTest.php"
+        ]
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
