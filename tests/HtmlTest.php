@@ -155,6 +155,15 @@ test('un nome di attributo non valido è rifiutato',
 test('un nome numerico è rifiutato',
     throws(static fn() => H::attribs(['x'])));
 
+test('nome attributo: @click (Alpine/Vue) passa',
+    (string) H::attribs(['@click' => 'open = !open']) === '@click="open = !open"',
+    (string) H::attribs(['@click' => 'open = !open']));
+test('nome attributo: :class e x-on:click.prevent passano',
+    (string) H::attribs([':class' => 'a', 'x-on:click.prevent' => 'b']) === ':class="a" x-on:click.prevent="b"');
+test('nome attributo: @ non iniziale, spazi e = restano rifiutati',
+    throws(static fn() => H::attribs(['a@b' => 'y'])) && throws(static fn() => H::attribs(['@ x' => 'y']))
+    && throws(static fn() => H::attribs(['@a=b' => 'y'])) && throws(static fn() => H::attribs(['@' . '"' => 'y'])));
+
 $json_attr = (string) H::attribs(['data-geo' => ['IT' => ['MI', 'RM']]]);
 test('array → JSON, poi attributo (due strati)',
     substr_count($json_attr, '"') === 2 && strpos($json_attr, 'data-geo="') === 0,

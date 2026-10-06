@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/). Versioning policy: `VERSIONING.md` at the
 project root.
 
+## [1.2.0] — 2026-10-06
+
+### Added
+
+- **`attribs()` accepts a leading `@` in an attribute name** (`@click`, Alpine/Vue). The name rule stays
+  positive and minimal: first character `[A-Za-z_:@]`, the rest unchanged. `@` cannot end an attribute, so
+  nothing that was refused for safety is now allowed.
+
 ## [1.1.1] — 2026-08-28
 
 ### Changed

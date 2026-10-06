@@ -62,8 +62,11 @@ final class Html
      *
      * Attribute names are not escapable — there is no encoding of `x onload=y`
      * that keeps it one attribute. A name that does not match is refused.
+     *
+     * A leading `@` is allowed (Alpine/Vue `@click`): it cannot end the
+     * attribute, so it is as safe as the `:` that `:class` already needs.
      */
-    private const ATTRIBUTE_NAME = '/^[A-Za-z_:][A-Za-z0-9_:.\-]*$/';
+    private const ATTRIBUTE_NAME = '/^[A-Za-z_:@][A-Za-z0-9_:.\-]*$/';
 
     /** Schemes allowed in href/src. Anything else is replaced, not escaped. */
     private const SAFE_SCHEMES = ['http', 'https', 'mailto', 'tel', 'ftp', 'ftps'];
